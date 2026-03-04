@@ -1,0 +1,17 @@
+# Core
+ultralytics>=8.0.0
+opencv-python>=4.8.0
+numpy>=1.24.0
+torch>=2.0.0
+torchvision>=0.15.0
+
+# Depth Anything V2
+transformers>=4.40.0
+huggingface_hub>=0.20.0
+
+# MiDaS
+timm>=0.9.0
+
+# Marigold
+diffusers>=0.25.0
+accelerate>=0.25.0
