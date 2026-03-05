@@ -9,7 +9,7 @@ EAF (Electric Arc Furnace) depth estimation using YOLO object detection + monocu
 py --list
 
 # Create virtual environment (use Python 3.11 or 3.12)
-py -3.12 -m venv venv
+py -3.13 -m venv venv
 
 # Activate
 venv\Scripts\activate

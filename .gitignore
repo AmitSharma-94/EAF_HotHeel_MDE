@@ -1,4 +1,8 @@
-ml-depth-pro
-outputs
-walkthrough*
-__pycache__
+*ml-depth-pro*
+*outputs*
+*walkthrough*
+*__pycache__*
+*results*
+*epoch*
+*npy*
+*.pt*

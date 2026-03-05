@@ -1,0 +1,36 @@
+Logging training output to: training_depth\checkpoints_test\training_log_vits_20260305_144852.txt
+
+  GPU: Quadro RTX 6000
+  VRAM: 25.8 GB
+
+  Manifest  : training_depth\sparse_depth_labels\manifest.csv  (5 samples)
+  Base dir  : C:\Users\sharma\Desktop\Projects\EAF_workflow\EAF_depth_repo\eaf_depth
+  Train     : 5 images
+  Val       : 0 images
+  Oversample: ×20  → 100 train steps/epoch
+
+  Loading depth-anything/Depth-Anything-V2-Small-hf …
+  Frozen params (encoder) : 22.1M
+  Trainable params (head) : 2.7M
+
+════════════════════════════════════════════════════════════════════════
+  Fine-Tuning Depth Anything V2 (vits)
+────────────────────────────────────────────────────────────────────────
+  Encoder    : vits   (frozen)
+  Epochs     : 1
+  Batch size : 1  (grad accum ×4 → effective 4)
+  LR         : 1e-05
+  Max depth  : 10.0 m
+  Save dir   : training_depth\checkpoints_test
+════════════════════════════════════════════════════════════════════════
+
+  Epoch   1/1  │  loss=0.8125  silog=0.7621  l1=0.5038  │  lr=0.00e+00  │  7.8s
+           ╰─ saved → epoch_001_vits.pt
+           ╰─ saved → final_vits.pt
+
+════════════════════════════════════════════════════════════════════════
+  Training complete!
+  Final checkpoint : training_depth\checkpoints_test\final_vits.pt
+  Best val loss    : inf
+════════════════════════════════════════════════════════════════════════
+
