@@ -15,3 +15,27 @@ timm>=0.9.0
 # Marigold
 diffusers>=0.25.0
 accelerate>=0.25.0
+
+# Depth Anything V3
+pre-commit
+trimesh
+einops
+huggingface_hub
+imageio
+# numpy<2  # Incompatible with py3.13
+xformers
+# open3d  # Incompatible with py3.13
+fastapi
+uvicorn
+requests
+typer
+pillow
+omegaconf
+addict
+evo
+e3nn
+moviepy
+plyfile
+pillow_heif
+safetensors
+# pycolmap  # Incompatible with py3.13

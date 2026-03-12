@@ -1,0 +1,9 @@
+Logging training output to: checkpoints_v3_nordost\training_log_v3_vitb_20260312_152543.txt
+  GPU  : Quadro RTX 6000
+  VRAM : 25.8 GB
+
+  Manifest  : sparse_depth_labels_nordost\manifest.csv  (58 samples)
+  Base dir  : C:\Users\sharma\Desktop\Projects\EAF_workflow\EAF_depth_repo\eaf_depth
+  Train     : 47 images
+  Val       : 11 images
+  Oversample: ×2  → 94 train steps/epoch
