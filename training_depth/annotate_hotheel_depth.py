@@ -36,13 +36,18 @@ Usage
 
 import argparse
 import csv
-import os
 import sys
 from pathlib import Path
 
 import cv2
 import numpy as np
 from ultralytics import YOLO
+
+from depth_utils import (
+    collect_images,
+    fit_to_screen,
+    get_centermost_hot_heel_boxes,
+)
 
 # ─── Default paths ────────────────────────────────────────────────────────────
 DEFAULT_WEIGHTS = (
@@ -63,49 +68,6 @@ COL_FURNACE_TOP   = (255, 80,  30 )    # blue          — furnace top
 COL_CENTER_DOT    = (255, 255, 255)    # white dot at bbox centre
 COL_OVERLAY_BG    = (30,   30,  30)    # dark panel background
 
-
-# ══════════════════════════════════════════════════════════════════════════════
-#  Helper: pick the centermost hot-heel bbox
-# ══════════════════════════════════════════════════════════════════════════════
-def get_centermost_hot_heel(boxes, names, image_width):
-    """
-    Returns the box index of the hot-heel closest to the horizontal
-    centre of the image (or of the furnace_top bbox if detected).
-    Also returns lists of (main_idx, other_idxs, furnace_idxs).
-    """
-    hh_idxs   = []
-    ft_idxs   = []
-    ft_cx     = image_width / 2.0   # fallback reference
-
-    for i, box in enumerate(boxes):
-        cls_name = names[int(box.cls[0].item())].lower()
-        if "hot" in cls_name and "heel" in cls_name:
-            hh_idxs.append(i)
-        elif "furnace" in cls_name or "top" in cls_name:
-            ft_idxs.append(i)
-
-    # Use furnace_top centre if available
-    if ft_idxs:
-        ft_box = boxes[ft_idxs[0]]
-        x1, _, x2, _ = ft_box.xyxy[0].cpu().numpy()
-        ft_cx = (x1 + x2) / 2.0
-
-    if not hh_idxs:
-        return None, [], ft_idxs
-
-    # Find hh closest to ft_cx
-    best_idx  = None
-    best_dist = float("inf")
-    for i in hh_idxs:
-        x1, _, x2, _ = boxes[i].xyxy[0].cpu().numpy()
-        hh_cx = (x1 + x2) / 2.0
-        dist  = abs(hh_cx - ft_cx)
-        if dist < best_dist:
-            best_dist = dist
-            best_idx  = i
-
-    other_idxs = [i for i in hh_idxs if i != best_idx]
-    return best_idx, other_idxs, ft_idxs
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -214,9 +176,7 @@ def annotate(args):
         sys.exit(1)
 
     # Collect images
-    exts = {".jpg", ".jpeg", ".png", ".tiff", ".tif", ".bmp"}
-    all_images = sorted([p for p in image_dir.iterdir()
-                         if p.suffix.lower() in exts])
+    all_images = collect_images(image_dir)
     if not all_images:
         print(f"[ERROR] No images found in {image_dir}")
         sys.exit(1)
@@ -280,7 +240,7 @@ def annotate(args):
             results = model(image, conf=args.conf, verbose=False)
             boxes   = results[0].boxes
 
-            main_idx, other_idxs, ft_idxs = get_centermost_hot_heel(
+            main_idx, other_idxs, ft_idxs = get_centermost_hot_heel_boxes(
                 boxes, names, w
             )
 
@@ -292,7 +252,7 @@ def annotate(args):
                                         None, [], ft_idxs,
                                         img_path.name, idx + skipped_early,
                                         len(all_images))
-                preview = _fit_to_screen(preview, args.max_display_width)
+                preview = fit_to_screen(preview, args.max_display_width)
                 cv2.imshow("EAF Depth Annotator", preview)
                 cv2.waitKey(600)
                 continue
@@ -311,7 +271,7 @@ def annotate(args):
                                     main_idx, other_idxs, ft_idxs,
                                     img_path.name, idx + skipped_early,
                                     len(all_images))
-            preview = _fit_to_screen(preview, args.max_display_width)
+            preview = fit_to_screen(preview, args.max_display_width)
             cv2.imshow("EAF Depth Annotator", preview)
             cv2.waitKey(1)   # refresh window without blocking
 
@@ -373,18 +333,6 @@ def annotate(args):
 
     _print_summary(annotated_cnt, skipped_cnt, no_detect_cnt, args.out)
 
-
-# ══════════════════════════════════════════════════════════════════════════════
-#  Utility helpers
-# ══════════════════════════════════════════════════════════════════════════════
-def _fit_to_screen(image, max_w):
-    """Resize image to fit within max_w pixels wide (keeps aspect ratio)."""
-    h, w = image.shape[:2]
-    if w <= max_w:
-        return image
-    scale = max_w / w
-    return cv2.resize(image, (max_w, int(h * scale)),
-                      interpolation=cv2.INTER_AREA)
 
 
 def _print_summary(annotated, skipped, no_detect, csv_path):

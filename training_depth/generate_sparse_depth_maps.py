@@ -36,6 +36,8 @@ from pathlib import Path
 import cv2
 import numpy as np
 
+from depth_utils import make_side_by_side
+
 
 # ══════════════════════════════════════════════════════════════════════════════
 #  Core conversion
@@ -181,18 +183,7 @@ def _save_preview(original_img, depth_map, x1, y1, x2, y2,
                 cv2.FONT_HERSHEY_SIMPLEX, 0.6, (240, 240, 240), 1,
                 cv2.LINE_AA)
 
-    # Resize both to same height then concatenate
-    H_orig, W_orig = vis_orig.shape[:2]
-    H_dep,  W_dep  = depth_vis.shape[:2]
-    if H_orig != H_dep:
-        scale = H_orig / H_dep
-        depth_vis = cv2.resize(depth_vis,
-                               (int(W_dep * scale), H_orig),
-                               interpolation=cv2.INTER_NEAREST)
-
-    # Add thin divider
-    divider = np.full((H_orig, 4, 3), 80, dtype=np.uint8)
-    combined = np.concatenate([vis_orig, divider, depth_vis], axis=1)
+    combined = make_side_by_side(vis_orig, depth_vis)
 
     out_path = preview_dir / (stem + "_depth_label.jpg")
     cv2.imwrite(str(out_path), combined,

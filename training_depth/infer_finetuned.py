@@ -30,18 +30,17 @@ import torch
 import torch.nn.functional as F
 from ultralytics import YOLO
 
-
-# ═══════════════════════════════════════════════════════════════════════════════
-#  Constants (must match training)
-# ═══════════════════════════════════════════════════════════════════════════════
-REPO_MAP = {
-    "vits": "depth-anything/Depth-Anything-V2-Small-hf",
-    "vitb": "depth-anything/Depth-Anything-V2-Base-hf",
-    "vitl": "depth-anything/Depth-Anything-V2-Large-hf",
-}
-
-NORM_MEAN = [0.485, 0.456, 0.406]
-NORM_STD  = [0.229, 0.224, 0.225]
+from depth_utils import (
+    REPO_MAP,
+    NORM_MEAN,
+    NORM_STD,
+    IMAGE_EXTENSIONS,
+    get_device,
+    get_centermost_hot_heel_coords,
+    image_to_tensor,
+    visualise_depth,
+    make_side_by_side,
+)
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -87,20 +86,11 @@ def predict_depth(model, image_bgr, input_size, device):
     """
     H_orig, W_orig = image_bgr.shape[:2]
 
-    # Pre-process: BGR → RGB, resize, normalise
-    img = cv2.cvtColor(image_bgr, cv2.COLOR_BGR2RGB).astype(np.float32) / 255.0
-    img = cv2.resize(img, (input_size, input_size), interpolation=cv2.INTER_LINEAR)
-    img = (img - np.array(NORM_MEAN, dtype=np.float32)) / \
-          np.array(NORM_STD, dtype=np.float32)
+    img_t = image_to_tensor(image_bgr, input_size).to(device)
 
-    # To tensor (1, 3, H, W)
-    img_t = torch.from_numpy(img.transpose(2, 0, 1)).unsqueeze(0).to(device)
-
-    # Forward
     outputs    = model(pixel_values=img_t)
     pred_depth = outputs.predicted_depth  # (1, H_out, W_out)
 
-    # Upscale to original resolution
     pred_depth = F.interpolate(
         pred_depth.unsqueeze(1),
         size=(H_orig, W_orig),
@@ -109,57 +99,6 @@ def predict_depth(model, image_bgr, input_size, device):
     ).squeeze().cpu().numpy()
 
     return pred_depth
-
-
-def get_centermost_hot_heel(result, img_width):
-    hot_heels = []
-    furnace_tops = []
-    for box in result.boxes:
-        cls_id = int(box.cls[0].cpu().item())
-        cls_name = result.names[cls_id].lower()
-        x1, y1, x2, y2 = box.xyxy[0].cpu().numpy()
-        
-        if 'hot' in cls_name and 'heel' in cls_name:
-            hot_heels.append((x1, y1, x2, y2))
-        elif 'furnace' in cls_name or 'top' in cls_name:
-            furnace_tops.append((x1, y1, x2, y2))
-            
-    if not hot_heels:
-        return None
-        
-    if furnace_tops:
-        ft_x1, ft_y1, ft_x2, ft_y2 = furnace_tops[0]
-        reference_x = (ft_x1 + ft_x2) / 2.0
-    else:
-        reference_x = img_width / 2.0
-        
-    best_hh = None
-    min_dist = float('inf')
-    
-    for hh in hot_heels:
-        hh_x1, hh_y1, hh_x2, hh_y2 = hh
-        hh_cx = (hh_x1 + hh_x2) / 2.0
-        dist = abs(hh_cx - reference_x)
-        if dist < min_dist:
-            min_dist = dist
-            best_hh = hh
-            
-    return best_hh
-
-
-def visualise_depth(depth_map, vmin=None, vmax=None):
-    """
-    Convert a float32 depth map to a colour-mapped uint8 BGR image.
-    """
-    if vmin is None:
-        vmin = depth_map.min()
-    if vmax is None:
-        vmax = depth_map.max()
-
-    depth_norm = np.clip((depth_map - vmin) / (vmax - vmin + 1e-6), 0.0, 1.0)
-    depth_u8   = (depth_norm * 255).astype(np.uint8)
-    coloured   = cv2.applyColorMap(depth_u8, cv2.COLORMAP_INFERNO)
-    return coloured
 
 
 def run_single(model, yolo_model, image_path, input_size, device, out_dir, max_depth):
@@ -174,7 +113,7 @@ def run_single(model, yolo_model, image_path, input_size, device, out_dir, max_d
     # Run YOLO to find centermost hot heel first
     if yolo_model is not None:
         results = yolo_model(image_bgr, verbose=False)
-        hot_heel_box = get_centermost_hot_heel(results[0], W)
+        hot_heel_box = get_centermost_hot_heel_coords(results[0], W)
     else:
         hot_heel_box = None
 
@@ -218,8 +157,7 @@ def run_single(model, yolo_model, image_path, input_size, device, out_dir, max_d
 
     # Save side-by-side
     depth_resized = cv2.resize(depth_vis, (image_bgr.shape[1], image_bgr.shape[0]))
-    divider = np.full((image_bgr.shape[0], 4, 3), 80, dtype=np.uint8)
-    combined = np.concatenate([image_bgr, divider, depth_resized], axis=1)
+    combined = make_side_by_side(image_bgr, depth_resized)
     comb_path = out_dir / f"{image_path.stem}_comparison.jpg"
     cv2.imwrite(str(comb_path), combined, [cv2.IMWRITE_JPEG_QUALITY, 90])
 
@@ -251,7 +189,8 @@ def main():
         print("[ERROR] Provide --image or --folder")
         sys.exit(1)
 
-    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    device = get_device()
+
     model, input_size, max_depth, encoder = load_finetuned(
         args.checkpoint, device
     )
@@ -266,7 +205,7 @@ def main():
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    exts = {".jpg", ".jpeg", ".png", ".tiff", ".tif", ".bmp"}
+    exts = IMAGE_EXTENSIONS
     
     results_list = []
 

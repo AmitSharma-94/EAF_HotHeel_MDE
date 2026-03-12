@@ -46,19 +46,14 @@ from torch.utils.data import Dataset, DataLoader
 from torch.optim import AdamW
 from torch.optim.lr_scheduler import CosineAnnealingLR
 
-
-# ═══════════════════════════════════════════════════════════════════════════════
-#  Constants
-# ═══════════════════════════════════════════════════════════════════════════════
-REPO_MAP = {
-    "vits": "depth-anything/Depth-Anything-V2-Small-hf",
-    "vitb": "depth-anything/Depth-Anything-V2-Base-hf",
-    "vitl": "depth-anything/Depth-Anything-V2-Large-hf",
-}
-
-INPUT_SIZE = 518          # Depth Anything V2 native input resolution
-NORM_MEAN  = [0.485, 0.456, 0.406]
-NORM_STD   = [0.229, 0.224, 0.225]
+from depth_utils import (
+    REPO_MAP,
+    NORM_MEAN,
+    NORM_STD,
+    INPUT_SIZE,
+    SimpleLogger,
+    get_device,
+)
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -236,25 +231,6 @@ class MaskedL1Loss(nn.Module):
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
-#  Logger Setup
-# ═══════════════════════════════════════════════════════════════════════════════
-class SimpleLogger:
-    """Intercepts print calls and writes them to a log file as well as stdout."""
-    def __init__(self, filepath):
-        self.terminal = sys.stdout
-        self.log_file = open(filepath, "a", encoding="utf-8")
-
-    def write(self, message):
-        self.terminal.write(message)
-        self.log_file.write(message)
-        self.log_file.flush()
-
-    def flush(self):
-        self.terminal.flush()
-        self.log_file.flush()
-
-
-# ═══════════════════════════════════════════════════════════════════════════════
 #  Model Setup
 # ═══════════════════════════════════════════════════════════════════════════════
 def load_model(encoder_name, max_depth, device):
@@ -302,13 +278,7 @@ def train(args):
     print(f"Logging training output to: {log_path}")
 
     # ── Device ───────────────────────────────────────────────────────────
-    if torch.cuda.is_available():
-        device = torch.device("cuda")
-        print(f"\n  GPU: {torch.cuda.get_device_name(0)}")
-        print(f"  VRAM: {torch.cuda.get_device_properties(0).total_memory / 1e9:.1f} GB")
-    else:
-        device = torch.device("cpu")
-        print("\n  ⚠  No GPU detected — training on CPU (will be slow)")
+    device = get_device()
 
     # ── Load manifest ────────────────────────────────────────────────────
     manifest_path = Path(args.manifest)
