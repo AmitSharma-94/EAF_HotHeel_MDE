@@ -41,6 +41,7 @@ from pathlib import Path
 
 import cv2
 import numpy as np
+import matplotlib.pyplot as plt
 from ultralytics import YOLO
 
 from depth_utils import (
@@ -223,6 +224,10 @@ def annotate(args):
     skipped_cnt   = 0
     no_detect_cnt = 0
 
+    plt.ion()
+    fig, ax = plt.subplots(figsize=(12, 8))
+    fig.canvas.manager.set_window_title('EAF Depth Annotator')
+
     try:
         for idx, img_path in enumerate(remaining, start=1):
             print(f"\n[{idx}/{total}] {img_path.name}")
@@ -253,8 +258,11 @@ def annotate(args):
                                         img_path.name, idx + skipped_early,
                                         len(all_images))
                 preview = fit_to_screen(preview, args.max_display_width)
-                cv2.imshow("EAF Depth Annotator", preview)
-                cv2.waitKey(600)
+                ax.clear()
+                ax.imshow(cv2.cvtColor(preview, cv2.COLOR_BGR2RGB))
+                ax.axis('off')
+                plt.draw()
+                plt.pause(0.6)
                 continue
 
             # ── Get bbox info ────────────────────────────────────────────────
@@ -272,8 +280,11 @@ def annotate(args):
                                     img_path.name, idx + skipped_early,
                                     len(all_images))
             preview = fit_to_screen(preview, args.max_display_width)
-            cv2.imshow("EAF Depth Annotator", preview)
-            cv2.waitKey(1)   # refresh window without blocking
+            ax.clear()
+            ax.imshow(cv2.cvtColor(preview, cv2.COLOR_BGR2RGB))
+            ax.axis('off')
+            plt.draw()
+            plt.pause(0.01)   # refresh window without blocking
 
             # ── Terminal prompt ──────────────────────────────────────────────
             while True:
@@ -288,7 +299,7 @@ def annotate(args):
                 if raw in ("q", "quit"):
                     print("\n  Quit requested. Progress saved.")
                     csv_file.close()
-                    cv2.destroyAllWindows()
+                    plt.close('all')
                     _print_summary(annotated_cnt, skipped_cnt,
                                    no_detect_cnt, args.out)
                     return
@@ -329,7 +340,7 @@ def annotate(args):
 
     finally:
         csv_file.close()
-        cv2.destroyAllWindows()
+        plt.close('all')
 
     _print_summary(annotated_cnt, skipped_cnt, no_detect_cnt, args.out)
 

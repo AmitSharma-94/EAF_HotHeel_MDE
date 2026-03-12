@@ -30,7 +30,7 @@ import torch
 import torch.nn.functional as F
 from ultralytics import YOLO
 
-from depth_utils import (
+from training_depth.depth_utils import (
     REPO_MAP,
     NORM_MEAN,
     NORM_STD,
@@ -146,20 +146,9 @@ def run_single(model, yolo_model, image_path, input_size, device, out_dir, max_d
     print(f"    depth range : [{depth.min():.3f}, {depth.max():.3f}] m")
     print(f"    Hot Heel metric depth: {center_depth:.3f} m")
 
-    # Save colourised depth map
-    depth_vis  = visualise_depth(depth, vmin=0, vmax=max_depth)
-    out_path   = out_dir / f"{image_path.stem}_depth_finetuned.jpg"
-    cv2.imwrite(str(out_path), depth_vis, [cv2.IMWRITE_JPEG_QUALITY, 95])
-
-    # Save raw depth as .npy
-    npy_path = out_dir / f"{image_path.stem}_depth_finetuned.npy"
-    np.save(str(npy_path), depth)
-
-    # Save side-by-side
-    depth_resized = cv2.resize(depth_vis, (image_bgr.shape[1], image_bgr.shape[0]))
-    combined = make_side_by_side(image_bgr, depth_resized)
-    comb_path = out_dir / f"{image_path.stem}_comparison.jpg"
-    cv2.imwrite(str(comb_path), combined, [cv2.IMWRITE_JPEG_QUALITY, 90])
+    # Save annotated original image (with bbox and depth value)
+    out_path = out_dir / f"{image_path.stem}_annotated.jpg"
+    cv2.imwrite(str(out_path), image_bgr, [cv2.IMWRITE_JPEG_QUALITY, 95])
 
     print(f"    saved → {out_path.name}")
     
@@ -179,7 +168,7 @@ def main():
                    help="Single image path")
     p.add_argument("--folder", default=None,
                    help="Folder of images for batch inference")
-    p.add_argument("--yolo-weights", default=r"..\hotheel_yolo26_run_100epochs-2026\hotheel_yolo26_run_100epochs\weights\best.pt",
+    p.add_argument("--yolo-weights", default=r"hotheel_yolo26_run_100epochs-2026\hotheel_yolo26_run_100epochs\weights\best.pt",
                    help="Path to YOLO v26 weights for hot heel detection")
     p.add_argument("--out-dir", default="inference_results",
                    help="Output directory (default: inference_results)")

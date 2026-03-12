@@ -12,7 +12,7 @@ Importable helpers used by:
 
 import sys
 from pathlib import Path
-from typing import Optional, Tuple
+from typing import Optional, Tuple, Union
 
 import cv2
 import numpy as np
@@ -338,7 +338,7 @@ class SimpleLogger:
     stdout and the log file simultaneously.
     """
 
-    def __init__(self, filepath: str | Path):
+    def __init__(self, filepath: Union[str, Path]):
         self.terminal = sys.stdout
         self.log_file = open(filepath, "a", encoding="utf-8")
 
