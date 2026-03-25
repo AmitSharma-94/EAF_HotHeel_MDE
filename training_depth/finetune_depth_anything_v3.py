@@ -184,6 +184,8 @@ def load_model(encoder_name, max_depth, device):
     import sys
     from pathlib import Path
     da3_repo_path = Path(__file__).parent.parent / "Depth-Anything-3"
+    if not da3_repo_path.exists():
+        da3_repo_path = Path(__file__).parent.parent / "Depth-Anything-3-main"
     src_path = da3_repo_path / "src"
     if str(src_path) not in sys.path:
         sys.path.append(str(src_path))
