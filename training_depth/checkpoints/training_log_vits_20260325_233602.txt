@@ -1,0 +1,24 @@
+Logging training output to: checkpoints\training_log_vits_20260325_233602.txt
+  ⚠  No GPU detected — running on CPU (will be slow)
+
+  Manifest  : sparse_depth_labels_nordost\manifest.csv  (58 samples)
+  Base dir  : C:\Users\basur\Desktop\projects\eaf_depth
+  Train     : 58 images
+  Val       : 0 images
+  Oversample: ×1  → 58 train steps/epoch
+
+  Loading depth-anything/Depth-Anything-V2-Small-hf …
+  Frozen params (encoder) : 22.1M
+  Trainable params (head) : 2.7M
+
+════════════════════════════════════════════════════════════════════════
+  Fine-Tuning Depth Anything V2 (vits)
+────────────────────────────────────────────────────────────────────────
+  Encoder    : vits   (frozen)
+  Epochs     : 5
+  Batch size : 1  (grad accum ×4 → effective 4)
+  LR         : 1e-05
+  Max depth  : 10.0 m
+  Save dir   : checkpoints
+════════════════════════════════════════════════════════════════════════
+

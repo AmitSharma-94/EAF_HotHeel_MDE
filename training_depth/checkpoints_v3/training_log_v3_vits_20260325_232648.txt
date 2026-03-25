@@ -1,0 +1,9 @@
+Logging training output to: checkpoints_v3\training_log_v3_vits_20260325_232648.txt
+  ⚠  No GPU detected — running on CPU (will be slow)
+
+  Manifest  : sparse_depth_labels_nordost\manifest.csv  (58 samples)
+  Base dir  : C:\Users\basur\Desktop\projects\eaf_depth
+  Train     : 58 images
+  Val       : 0 images
+  Oversample: ×1  → 58 train steps/epoch
+[93m[WARN ] Dependency `gsplat` is required for rendering 3DGS. Install via: pip install git+https://github.com/nerfstudio-project/gsplat.git@0b4dddf04cb687367602c01196913cde6a743d70[0m

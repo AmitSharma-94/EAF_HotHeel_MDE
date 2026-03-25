@@ -1,0 +1,8 @@
+Logging training output to: checkpoints_v3\training_log_v3_vits_20260325_231837.txt
+  ⚠  No GPU detected — running on CPU (will be slow)
+
+  Manifest  : sparse_depth_labels_nordost\manifest.csv  (58 samples)
+  Base dir  : C:\Users\basur\Desktop\projects\eaf_depth
+  Train     : 58 images
+  Val       : 0 images
+  Oversample: ×1  → 58 train steps/epoch

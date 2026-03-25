@@ -1,0 +1,26 @@
+Logging training output to: checkpoints_v3\training_log_v3_vits_20260325_233428.txt
+  ⚠  No GPU detected — running on CPU (will be slow)
+
+  Manifest  : sparse_depth_labels_nordost\manifest.csv  (58 samples)
+  Base dir  : C:\Users\basur\Desktop\projects\eaf_depth
+  Train     : 58 images
+  Val       : 0 images
+  Oversample: ×1  → 58 train steps/epoch
+[93m[WARN ] Dependency `gsplat` is required for rendering 3DGS. Install via: pip install git+https://github.com/nerfstudio-project/gsplat.git@0b4dddf04cb687367602c01196913cde6a743d70[0m
+
+  Loading local V3 Model: da3-small …
+[97m[INFO ] using MLP layer as FFN[0m
+  Frozen params (encoder) : 23.2M
+  Trainable params (head) : 11.1M
+
+════════════════════════════════════════════════════════════════════════
+  Fine-Tuning Depth Anything V3 (vits)
+────────────────────────────────────────────────────────────────────────
+  Encoder    : vits   (frozen)
+  Epochs     : 5
+  Batch size : 1  (grad accum ×4 → effective 4)
+  LR         : 1e-05
+  Max depth  : 10.0 m
+  Save dir   : checkpoints_v3
+════════════════════════════════════════════════════════════════════════
+

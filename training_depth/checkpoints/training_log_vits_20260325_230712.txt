@@ -1,0 +1,3 @@
+Logging training output to: checkpoints\training_log_vits_20260325_230712.txt
+  ⚠  No GPU detected — running on CPU (will be slow)
+  [ERROR] Manifest not found: sparse_depth_labels\manifest.csv

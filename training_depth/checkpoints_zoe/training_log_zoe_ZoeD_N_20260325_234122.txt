@@ -1,0 +1,23 @@
+Logging training output to: checkpoints_zoe\training_log_zoe_ZoeD_N_20260325_234122.txt
+  ⚠  No GPU detected — running on CPU (will be slow)
+
+  Manifest  : sparse_depth_labels_nordost\manifest.csv  (58 samples)
+  Base dir  : C:\Users\basur\Desktop\projects\eaf_depth
+  Train     : 58 images
+  Val       : 0 images
+  Oversample: ×1  → 58 train steps/epoch
+
+  Loading ZoeDepth (ZoeD_N) from Torch Hub …
+Downloading: "https://github.com/isl-org/ZoeDepth/zipball/main" to C:\Users\basur/.cache\torch\hub\main.zip
+img_size [384, 512]
+Params passed to Resize transform:
+	width:  512
+	height:  384
+	resize_target:  True
+	keep_aspect_ratio:  True
+	ensure_multiple_of:  32
+	resize_method:  minimal
+Using pretrained resource url::https://github.com/isl-org/ZoeDepth/releases/download/v1.0/ZoeD_M12_N.pt
+Downloading: "https://github.com/isl-org/ZoeDepth/releases/download/v1.0/ZoeD_M12_N.pt" to C:\Users\basur/.cache\torch\hub\checkpoints\ZoeD_M12_N.pt
+  [ERROR] Failed to load ZoeDepth ZoeD_N from torch.hub: Error(s) in loading state_dict for ZoeDepth:
+	Unexpected key(s) in state_dict: "core.core.pretrained.model.blocks.0.attn.relative_position_index", "core.core.pretrained.model.blocks.1.attn.relative_position_index", "core.core.pretrained.model.blocks.2.attn.relative_position_index", "core.core.pretrained.model.blocks.3.attn.relative_position_index", "core.core.pretrained.model.blocks.4.attn.relative_position_index", "core.core.pretrained.model.blocks.5.attn.relative_position_index", "core.core.pretrained.model.blocks.6.attn.relative_position_index", "core.core.pretrained.model.blocks.7.attn.relative_position_index", "core.core.pretrained.model.blocks.8.attn.relative_position_index", "core.core.pretrained.model.blocks.9.attn.relative_position_index", "core.core.pretrained.model.blocks.10.attn.relative_position_index", "core.core.pretrained.model.blocks.11.attn.relative_position_index", "core.core.pretrained.model.blocks.12.attn.relative_position_index", "core.core.pretrained.model.blocks.13.attn.relative_position_index", "core.core.pretrained.model.blocks.14.attn.relative_position_index", "core.core.pretrained.model.blocks.15.attn.relative_position_index", "core.core.pretrained.model.blocks.16.attn.relative_position_index", "core.core.pretrained.model.blocks.17.attn.relative_position_index", "core.core.pretrained.model.blocks.18.attn.relative_position_index", "core.core.pretrained.model.blocks.19.attn.relative_position_index", "core.core.pretrained.model.blocks.20.attn.relative_position_index", "core.core.pretrained.model.blocks.21.attn.relative_position_index", "core.core.pretrained.model.blocks.22.attn.relative_position_index", "core.core.pretrained.model.blocks.23.attn.relative_position_index". 
