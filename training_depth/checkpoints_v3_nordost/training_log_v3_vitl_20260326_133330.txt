@@ -130,3 +130,5 @@ Logging training output to: checkpoints_v3_nordost\training_log_v3_vitl_20260326
   Epoch  72/100  │  loss=0.1003  silog=0.0968  l1=0.0351  │  lr=1.88e-06  │  130.0s
   Epoch  73/100  │  loss=0.1019  silog=0.0979  l1=0.0401  │  lr=1.76e-06  │  133.9s
   Epoch  74/100  │  loss=0.0943  silog=0.0906  l1=0.0367  │  lr=1.64e-06  │  129.2s
+  Epoch  75/100  │  loss=0.1064  silog=0.1025  l1=0.0396  │  lr=1.52e-06  │  134.2s
+           ╰─ val_loss=0.1322
