@@ -1,0 +1,132 @@
+Logging training output to: checkpoints_v3_nordost\training_log_v3_vitl_20260326_133330.txt
+  GPU  : Quadro RTX 6000
+  VRAM : 25.8 GB
+
+  Manifest  : sparse_depth_labels_nordost\manifest.csv  (58 samples)
+  Base dir  : C:\Users\sharma\Desktop\Projects\EAF_workflow\EAF_depth_repo\eaf_depth
+  Train     : 50 images
+  Val       : 8 images
+  Oversample: ×4  → 200 train steps/epoch
+[93m[WARN ] Dependency `gsplat` is required for rendering 3DGS. Install via: pip install git+https://github.com/nerfstudio-project/gsplat.git@0b4dddf04cb687367602c01196913cde6a743d70[0m
+
+  Loading local V3 Model: da3-large …
+[97m[INFO ] using MLP layer as FFN[0m
+  Frozen params (encoder) : 312.8M
+  Trainable params (head) : 98.2M
+
+════════════════════════════════════════════════════════════════════════
+  Fine-Tuning Depth Anything V3 (vitl)
+────────────────────────────────────────────────────────────────────────
+  Encoder    : vitl   (frozen)
+  Epochs     : 100
+  Batch size : 2  (grad accum ×4 → effective 8)
+  LR         : 1e-05
+  Max depth  : 6.0 m
+  Save dir   : checkpoints_v3_nordost
+════════════════════════════════════════════════════════════════════════
+
+  Epoch   1/100  │  loss=3.9237  silog=3.7319  l1=1.9183  │  lr=5.00e-06  │  51.2s
+  Epoch   2/100  │  loss=1.9953  silog=1.8734  l1=1.2186  │  lr=1.00e-05  │  52.0s
+  Epoch   3/100  │  loss=0.5515  silog=0.5216  l1=0.2986  │  lr=1.00e-05  │  52.6s
+  Epoch   4/100  │  loss=0.3431  silog=0.3270  l1=0.1611  │  lr=9.99e-06  │  52.5s
+  Epoch   5/100  │  loss=0.3365  silog=0.3211  l1=0.1535  │  lr=9.98e-06  │  53.7s
+           ╰─ val_loss=0.3536
+           ╰─ saved → best_vitl_v3.pt
+  Epoch   6/100  │  loss=0.3301  silog=0.3142  l1=0.1590  │  lr=9.96e-06  │  54.4s
+  Epoch   7/100  │  loss=0.2655  silog=0.2543  l1=0.1116  │  lr=9.94e-06  │  115.6s
+  Epoch   8/100  │  loss=0.2636  silog=0.2522  l1=0.1137  │  lr=9.91e-06  │  122.3s
+  Epoch   9/100  │  loss=0.2676  silog=0.2556  l1=0.1203  │  lr=9.87e-06  │  128.4s
+  Epoch  10/100  │  loss=0.2730  silog=0.2612  l1=0.1182  │  lr=9.84e-06  │  129.1s
+           ╰─ val_loss=0.2700
+           ╰─ saved → best_vitl_v3.pt
+           ╰─ saved → epoch_010_vitl_v3.pt
+  Epoch  11/100  │  loss=0.2502  silog=0.2392  l1=0.1103  │  lr=9.79e-06  │  118.5s
+  Epoch  12/100  │  loss=0.2567  silog=0.2451  l1=0.1157  │  lr=9.75e-06  │  122.1s
+  Epoch  13/100  │  loss=0.2403  silog=0.2307  l1=0.0954  │  lr=9.69e-06  │  128.9s
+  Epoch  14/100  │  loss=0.2637  silog=0.2508  l1=0.1290  │  lr=9.63e-06  │  128.2s
+  Epoch  15/100  │  loss=0.2438  silog=0.2320  l1=0.1176  │  lr=9.57e-06  │  116.0s
+           ╰─ val_loss=0.2726
+  Epoch  16/100  │  loss=0.2032  silog=0.1947  l1=0.0850  │  lr=9.50e-06  │  127.5s
+  Epoch  17/100  │  loss=0.2125  silog=0.2034  l1=0.0908  │  lr=9.43e-06  │  128.6s
+  Epoch  18/100  │  loss=0.2605  silog=0.2479  l1=0.1260  │  lr=9.36e-06  │  129.7s
+  Epoch  19/100  │  loss=0.2094  silog=0.1999  l1=0.0948  │  lr=9.28e-06  │  119.5s
+  Epoch  20/100  │  loss=0.2312  silog=0.2204  l1=0.1081  │  lr=9.19e-06  │  130.7s
+           ╰─ val_loss=0.2129
+           ╰─ saved → best_vitl_v3.pt
+           ╰─ saved → epoch_020_vitl_v3.pt
+  Epoch  21/100  │  loss=0.2234  silog=0.2130  l1=0.1048  │  lr=9.10e-06  │  129.5s
+  Epoch  22/100  │  loss=0.2334  silog=0.2213  l1=0.1212  │  lr=9.01e-06  │  129.6s
+  Epoch  23/100  │  loss=0.2327  silog=0.2208  l1=0.1196  │  lr=8.91e-06  │  117.2s
+  Epoch  24/100  │  loss=0.1852  silog=0.1771  l1=0.0812  │  lr=8.81e-06  │  130.4s
+  Epoch  25/100  │  loss=0.1862  silog=0.1781  l1=0.0819  │  lr=8.70e-06  │  128.8s
+           ╰─ val_loss=0.2226
+  Epoch  26/100  │  loss=0.1897  silog=0.1822  l1=0.0747  │  lr=8.59e-06  │  128.9s
+  Epoch  27/100  │  loss=0.1973  silog=0.1877  l1=0.0961  │  lr=8.48e-06  │  122.8s
+  Epoch  28/100  │  loss=0.1906  silog=0.1821  l1=0.0855  │  lr=8.36e-06  │  129.2s
+  Epoch  29/100  │  loss=0.1801  silog=0.1722  l1=0.0796  │  lr=8.24e-06  │  129.1s
+  Epoch  30/100  │  loss=0.1916  silog=0.1833  l1=0.0826  │  lr=8.12e-06  │  125.6s
+           ╰─ val_loss=0.2331
+           ╰─ saved → epoch_030_vitl_v3.pt
+  Epoch  31/100  │  loss=0.1743  silog=0.1672  l1=0.0708  │  lr=7.99e-06  │  116.1s
+  Epoch  32/100  │  loss=0.1682  silog=0.1601  l1=0.0809  │  lr=7.86e-06  │  129.9s
+  Epoch  33/100  │  loss=0.1924  silog=0.1850  l1=0.0741  │  lr=7.73e-06  │  130.0s
+  Epoch  34/100  │  loss=0.1805  silog=0.1727  l1=0.0779  │  lr=7.59e-06  │  129.0s
+  Epoch  35/100  │  loss=0.1695  silog=0.1628  l1=0.0672  │  lr=7.45e-06  │  138.9s
+           ╰─ val_loss=0.1841
+           ╰─ saved → best_vitl_v3.pt
+  Epoch  36/100  │  loss=0.1670  silog=0.1595  l1=0.0752  │  lr=7.31e-06  │  130.9s
+  Epoch  37/100  │  loss=0.1640  silog=0.1565  l1=0.0746  │  lr=7.17e-06  │  130.4s
+  Epoch  38/100  │  loss=0.1551  silog=0.1484  l1=0.0669  │  lr=7.02e-06  │  124.3s
+  Epoch  39/100  │  loss=0.1324  silog=0.1272  l1=0.0513  │  lr=6.88e-06  │  117.8s
+  Epoch  40/100  │  loss=0.1658  silog=0.1588  l1=0.0699  │  lr=6.73e-06  │  130.5s
+           ╰─ val_loss=0.1818
+           ╰─ saved → best_vitl_v3.pt
+           ╰─ saved → epoch_040_vitl_v3.pt
+  Epoch  41/100  │  loss=0.1555  silog=0.1495  l1=0.0595  │  lr=6.58e-06  │  129.3s
+  Epoch  42/100  │  loss=0.1460  silog=0.1400  l1=0.0602  │  lr=6.42e-06  │  123.2s
+  Epoch  43/100  │  loss=0.1482  silog=0.1418  l1=0.0639  │  lr=6.27e-06  │  122.8s
+  Epoch  44/100  │  loss=0.1335  silog=0.1280  l1=0.0550  │  lr=6.11e-06  │  128.8s
+  Epoch  45/100  │  loss=0.1463  silog=0.1400  l1=0.0635  │  lr=5.96e-06  │  129.1s
+           ╰─ val_loss=0.1634
+           ╰─ saved → best_vitl_v3.pt
+  Epoch  46/100  │  loss=0.1479  silog=0.1421  l1=0.0584  │  lr=5.80e-06  │  123.0s
+  Epoch  47/100  │  loss=0.1533  silog=0.1474  l1=0.0588  │  lr=5.64e-06  │  118.3s
+  Epoch  48/100  │  loss=0.1305  silog=0.1249  l1=0.0558  │  lr=5.48e-06  │  129.2s
+  Epoch  49/100  │  loss=0.1440  silog=0.1379  l1=0.0615  │  lr=5.32e-06  │  129.9s
+  Epoch  50/100  │  loss=0.1303  silog=0.1253  l1=0.0502  │  lr=5.16e-06  │  129.7s
+           ╰─ val_loss=0.1612
+           ╰─ saved → best_vitl_v3.pt
+           ╰─ saved → epoch_050_vitl_v3.pt
+  Epoch  51/100  │  loss=0.1168  silog=0.1125  l1=0.0432  │  lr=5.00e-06  │  122.3s
+  Epoch  52/100  │  loss=0.1188  silog=0.1134  l1=0.0532  │  lr=4.84e-06  │  129.4s
+  Epoch  53/100  │  loss=0.1340  silog=0.1287  l1=0.0528  │  lr=4.68e-06  │  129.1s
+  Epoch  54/100  │  loss=0.1617  silog=0.1556  l1=0.0605  │  lr=4.52e-06  │  129.8s
+  Epoch  55/100  │  loss=0.1190  silog=0.1143  l1=0.0465  │  lr=4.36e-06  │  125.5s
+           ╰─ val_loss=0.1505
+           ╰─ saved → best_vitl_v3.pt
+  Epoch  56/100  │  loss=0.1319  silog=0.1262  l1=0.0563  │  lr=4.20e-06  │  129.8s
+  Epoch  57/100  │  loss=0.1170  silog=0.1124  l1=0.0458  │  lr=4.04e-06  │  129.8s
+  Epoch  58/100  │  loss=0.1104  silog=0.1063  l1=0.0405  │  lr=3.89e-06  │  130.4s
+  Epoch  59/100  │  loss=0.1299  silog=0.1244  l1=0.0549  │  lr=3.73e-06  │  126.3s
+  Epoch  60/100  │  loss=0.1105  silog=0.1063  l1=0.0418  │  lr=3.58e-06  │  129.1s
+           ╰─ val_loss=0.1476
+           ╰─ saved → best_vitl_v3.pt
+           ╰─ saved → epoch_060_vitl_v3.pt
+  Epoch  61/100  │  loss=0.1263  silog=0.1213  l1=0.0497  │  lr=3.42e-06  │  130.0s
+  Epoch  62/100  │  loss=0.1098  silog=0.1056  l1=0.0426  │  lr=3.27e-06  │  127.8s
+  Epoch  63/100  │  loss=0.1240  silog=0.1185  l1=0.0553  │  lr=3.12e-06  │  123.0s
+  Epoch  64/100  │  loss=0.1104  silog=0.1061  l1=0.0427  │  lr=2.98e-06  │  129.4s
+  Epoch  65/100  │  loss=0.1040  silog=0.0998  l1=0.0421  │  lr=2.83e-06  │  129.3s
+           ╰─ val_loss=0.1524
+  Epoch  66/100  │  loss=0.1163  silog=0.1116  l1=0.0465  │  lr=2.69e-06  │  130.3s
+  Epoch  67/100  │  loss=0.1050  silog=0.1010  l1=0.0397  │  lr=2.55e-06  │  126.3s
+  Epoch  68/100  │  loss=0.1030  silog=0.0991  l1=0.0382  │  lr=2.41e-06  │  129.8s
+  Epoch  69/100  │  loss=0.1054  silog=0.1015  l1=0.0389  │  lr=2.27e-06  │  132.7s
+  Epoch  70/100  │  loss=0.0983  silog=0.0949  l1=0.0339  │  lr=2.14e-06  │  128.9s
+           ╰─ val_loss=0.1320
+           ╰─ saved → best_vitl_v3.pt
+           ╰─ saved → epoch_070_vitl_v3.pt
+  Epoch  71/100  │  loss=0.0958  silog=0.0923  l1=0.0350  │  lr=2.01e-06  │  126.6s
+  Epoch  72/100  │  loss=0.1003  silog=0.0968  l1=0.0351  │  lr=1.88e-06  │  130.0s
+  Epoch  73/100  │  loss=0.1019  silog=0.0979  l1=0.0401  │  lr=1.76e-06  │  133.9s
+  Epoch  74/100  │  loss=0.0943  silog=0.0906  l1=0.0367  │  lr=1.64e-06  │  129.2s

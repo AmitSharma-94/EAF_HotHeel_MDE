@@ -264,8 +264,11 @@ def train(args):
             outputs = model.model(x=images.unsqueeze(1))
             pred_depth = outputs["depth"]
 
+            # pred_depth from DA3 is already [B, 1, H, W] — do NOT unsqueeze again
+            if pred_depth.dim() == 3:   # [B, H, W] → add channel dim
+                pred_depth = pred_depth.unsqueeze(1)
             pred_depth = F.interpolate(
-                pred_depth.unsqueeze(1),
+                pred_depth,
                 size=(INPUT_SIZE, INPUT_SIZE),
                 mode="bilinear",
                 align_corners=False,
@@ -371,8 +374,11 @@ def validate(model, val_loader, silog_loss, l1_loss, device, args):
         outputs = model.model(x=images.unsqueeze(1))
         pred_depth = outputs["depth"]
 
+        # pred_depth from DA3 is already [B, 1, H, W] — do NOT unsqueeze again
+        if pred_depth.dim() == 3:   # [B, H, W] → add channel dim
+            pred_depth = pred_depth.unsqueeze(1)
         pred_depth = F.interpolate(
-            pred_depth.unsqueeze(1),
+            pred_depth,
             size=(INPUT_SIZE, INPUT_SIZE),
             mode="bilinear",
             align_corners=False,

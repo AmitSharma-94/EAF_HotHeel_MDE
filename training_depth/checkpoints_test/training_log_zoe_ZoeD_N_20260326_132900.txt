@@ -1,0 +1,35 @@
+Logging training output to: checkpoints_test\training_log_zoe_ZoeD_N_20260326_132900.txt
+  GPU  : Quadro RTX 6000
+  VRAM : 25.8 GB
+
+  Manifest  : sparse_depth_labels_nordost\manifest.csv  (58 samples)
+  Base dir  : C:\Users\sharma\Desktop\Projects\EAF_workflow\EAF_depth_repo\eaf_depth
+  Train     : 47 images
+  Val       : 11 images
+  Oversample: ×2  → 94 train steps/epoch
+
+  Loading ZoeDepth (ZoeD_N) from Torch Hub …
+img_size [384, 512]
+Params passed to Resize transform:
+	width:  512
+	height:  384
+	resize_target:  True
+	keep_aspect_ratio:  True
+	ensure_multiple_of:  32
+	resize_method:  minimal
+Using pretrained resource url::https://github.com/isl-org/ZoeDepth/releases/download/v1.0/ZoeD_M12_N.pt
+Loaded successfully
+  Frozen params (core) : 344.3M
+  Trainable params (zoe head) : 0.5M
+
+════════════════════════════════════════════════════════════════════════
+  Fine-Tuning ZoeDepth (ZoeD_N)
+────────────────────────────────────────────────────────────────────────
+  Encoder    : ZoeD_N   (frozen core)
+  Epochs     : 1
+  Batch size : 2  (grad accum ×4 → effective 8)
+  LR         : 1e-05
+  Max depth  : 10.0 m
+  Save dir   : checkpoints_test
+════════════════════════════════════════════════════════════════════════
+

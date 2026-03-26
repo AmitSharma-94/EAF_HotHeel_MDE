@@ -1,0 +1,38 @@
+Logging training output to: training_depth\checkpoints_test\training_log_v3_vitl_20260326_132538.txt
+  GPU  : Quadro RTX 6000
+  VRAM : 25.8 GB
+
+  Manifest  : training_depth\sparse_depth_labels_nordost\manifest.csv  (58 samples)
+  Base dir  : C:\Users\sharma\Desktop\Projects\EAF_workflow\EAF_depth_repo\eaf_depth
+  Train     : 47 images
+  Val       : 11 images
+  Oversample: ×2  → 94 train steps/epoch
+[93m[WARN ] Dependency `gsplat` is required for rendering 3DGS. Install via: pip install git+https://github.com/nerfstudio-project/gsplat.git@0b4dddf04cb687367602c01196913cde6a743d70[0m
+
+  Loading local V3 Model: da3-large …
+[97m[INFO ] using MLP layer as FFN[0m
+  Frozen params (encoder) : 312.8M
+  Trainable params (head) : 98.2M
+
+════════════════════════════════════════════════════════════════════════
+  Fine-Tuning Depth Anything V3 (vitl)
+────────────────────────────────────────────────────────────────────────
+  Encoder    : vitl   (frozen)
+  Epochs     : 1
+  Batch size : 2  (grad accum ×4 → effective 8)
+  LR         : 1e-05
+  Max depth  : 10.0 m
+  Save dir   : training_depth\checkpoints_test
+════════════════════════════════════════════════════════════════════════
+
+  Epoch   1/1  │  loss=3.8136  silog=3.6256  l1=1.8795  │  lr=2.45e-07  │  29.4s
+           ╰─ saved → epoch_001_vitl_v3.pt
+           ╰─ saved → final_vitl_v3.pt
+
+════════════════════════════════════════════════════════════════════════
+  Training complete!
+  Final checkpoint : training_depth\checkpoints_test\final_vitl_v3.pt
+  Best val loss    : inf
+  Graphs saved to  : training_depth\checkpoints_test
+════════════════════════════════════════════════════════════════════════
+

@@ -1,0 +1,4 @@
+Logging training output to: checkpoints_test\training_log_v3_vitl_20260326_132414.txt
+  GPU  : Quadro RTX 6000
+  VRAM : 25.8 GB
+  [ERROR] Manifest not found: sparse_depth_labels\manifest.csv

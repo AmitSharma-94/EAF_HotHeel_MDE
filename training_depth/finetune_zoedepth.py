@@ -61,9 +61,30 @@ from helpers.training import plot_metrics, _save_checkpoint
 # ═══════════════════════════════════════════════════════════════════════════════
 #  Model Setup
 # ═══════════════════════════════════════════════════════════════════════════════
+def _patch_beit_drop_path():
+    """
+    timm >= 0.9 renamed Block.drop_path → Block.drop_path1, but ZoeDepth's
+    MiDaS BEiT backbone (pulled from torch hub) still calls self.drop_path.
+    We add a 'drop_path' property to timm's Block that transparently aliases
+    drop_path1 when drop_path is not a real attribute.
+    """
+    try:
+        from timm.models.beit import Block as BeitBlock
+        if not hasattr(BeitBlock, "drop_path"):
+            def _drop_path_compat(self):
+                return self.drop_path1
+            BeitBlock.drop_path = property(_drop_path_compat)
+            print("  [COMPAT] Patched timm BEiT Block.drop_path → drop_path1")
+    except Exception:
+        pass  # timm not installed or already compatible
+
+
 def load_model(encoder_name, max_depth, device):
     print(f"\n  Loading ZoeDepth ({encoder_name}) from Torch Hub …")
-    # ZoeDepth encoder choices usually include: ZoeD_N, ZoeD_K, ZoeD_NK
+
+    # ── Fix: timm >=0.9 renamed drop_path → drop_path1 in BEiT Block ──
+    _patch_beit_drop_path()
+
     # ── Handle timm >0.9 compatibility via load_state_dict monkeypatch ──
     original_load_state_dict = torch.nn.Module.load_state_dict
     def lenient_load(self, state_dict, strict=True, assign=False):
@@ -76,7 +97,7 @@ def load_model(encoder_name, max_depth, device):
         
     torch.nn.Module.load_state_dict = lenient_load
     try:
-        model = torch.hub.load("isl-org/ZoeDepth", encoder_name, pretrained=True)
+        model = torch.hub.load("isl-org/ZoeDepth", encoder_name, pretrained=True, trust_repo=True)
     except Exception as e:
         print(f"  [ERROR] Failed to load ZoeDepth {encoder_name} from torch.hub: {e}")
         sys.exit(1)

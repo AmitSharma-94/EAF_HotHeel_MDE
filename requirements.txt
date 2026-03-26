@@ -23,7 +23,7 @@ einops
 huggingface_hub
 imageio
 # numpy<2  # Conflicts with opencv-python>=4.12.0.88 and Python 3.13
-xformers
+# xformers  # Optional: no Python 3.13 wheels available; DA3 falls back to pure PyTorch SwiGLUFFN
 fastapi
 uvicorn
 requests
