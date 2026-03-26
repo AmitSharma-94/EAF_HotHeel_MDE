@@ -51,129 +51,18 @@ REPO_MAP_V3 = {
     "vitl": "da3-large",
 }
 
-from depth_utils import (
+from helpers.depth_utils import (
     NORM_MEAN,
     NORM_STD,
     INPUT_SIZE,
     SimpleLogger,
     get_device,
 )
+from helpers.dataset import SparseDepthDataset
+from helpers.losses import MaskedSILogLoss, MaskedL1Loss
+from helpers.training import plot_metrics, _save_checkpoint
 
 
-# ═══════════════════════════════════════════════════════════════════════════════
-#  Dataset
-# ═══════════════════════════════════════════════════════════════════════════════
-class SparseDepthDataset(Dataset):
-    def __init__(self, manifest_rows, base_dir, manifest_dir,
-                 input_size=INPUT_SIZE,
-                 augment=True, max_depth=10.0, oversample=1):
-        self.rows         = manifest_rows
-        self.base_dir     = Path(base_dir)
-        self.manifest_dir = Path(manifest_dir)
-        self.input_size   = input_size
-        self.augment      = augment
-        self.max_depth    = max_depth
-        self.oversample   = oversample
-
-    def __len__(self):
-        return len(self.rows) * self.oversample
-
-    def __getitem__(self, idx):
-        row = self.rows[idx % len(self.rows)]
-
-        img_path = self.base_dir / row["image_path"]
-        img_bgr  = cv2.imread(str(img_path))
-        if img_bgr is None:
-            raise FileNotFoundError(f"Cannot read image: {img_path}")
-        img = cv2.cvtColor(img_bgr, cv2.COLOR_BGR2RGB).astype(np.float32) / 255.0
-
-        npy_path  = self.manifest_dir / row["npy_path"]
-        depth_gt  = np.load(str(npy_path)).astype(np.float32)
-
-        img      = cv2.resize(img,      (self.input_size, self.input_size),
-                              interpolation=cv2.INTER_LINEAR)
-        depth_gt = cv2.resize(depth_gt, (self.input_size, self.input_size),
-                              interpolation=cv2.INTER_NEAREST)
-
-        if self.augment:
-            img, depth_gt = self._augment(img, depth_gt)
-
-        mask = (depth_gt > 0).astype(np.float32)
-        depth_gt = np.clip(depth_gt, 0.0, self.max_depth)
-
-        img = (img - np.array(NORM_MEAN, dtype=np.float32)) / \
-              np.array(NORM_STD, dtype=np.float32)
-
-        img_t   = torch.from_numpy(img.transpose(2, 0, 1))
-        depth_t = torch.from_numpy(depth_gt).unsqueeze(0)
-        mask_t  = torch.from_numpy(mask).unsqueeze(0)
-
-        return img_t, depth_t, mask_t
-
-    def _augment(self, img, depth):
-        if random.random() > 0.5:
-            img   = np.fliplr(img).copy()
-            depth = np.fliplr(depth).copy()
-
-        if random.random() > 0.5:
-            factor = random.uniform(0.85, 1.15)
-            img = np.clip(img * factor, 0.0, 1.0)
-
-        if random.random() > 0.5:
-            factor = random.uniform(0.85, 1.15)
-            mean   = img.mean()
-            img    = np.clip((img - mean) * factor + mean, 0.0, 1.0)
-
-        if random.random() > 0.5:
-            noise = np.random.normal(0, 0.01, img.shape).astype(np.float32)
-            img   = np.clip(img + noise, 0.0, 1.0)
-
-        if random.random() > 0.5:
-            gamma = random.uniform(0.8, 1.2)
-            img   = np.clip(np.power(img, gamma), 0.0, 1.0)
-
-        return img, depth
-
-
-# ═══════════════════════════════════════════════════════════════════════════════
-#  Loss Function
-# ═══════════════════════════════════════════════════════════════════════════════
-class MaskedSILogLoss(nn.Module):
-    def __init__(self, variance_focus=0.85, eps=1e-6):
-        super().__init__()
-        self.variance_focus = variance_focus
-        self.eps = eps
-
-    def forward(self, pred, target, mask):
-        pred   = pred.reshape(-1)
-        target = target.reshape(-1)
-        mask   = mask.reshape(-1).bool()
-
-        if mask.sum() < 2:
-            return torch.tensor(0.0, device=pred.device, requires_grad=True)
-
-        pred_m   = pred[mask].clamp(min=self.eps)
-        target_m = target[mask].clamp(min=self.eps)
-
-        d = torch.log(pred_m) - torch.log(target_m)
-
-        silog = torch.sqrt(
-            (d ** 2).mean() - self.variance_focus * (d.mean() ** 2) + 1e-8
-        ) * 10.0
-
-        return silog
-
-
-class MaskedL1Loss(nn.Module):
-    def forward(self, pred, target, mask):
-        pred   = pred.reshape(-1)
-        target = target.reshape(-1)
-        mask   = mask.reshape(-1).bool()
-
-        if mask.sum() == 0:
-            return torch.tensor(0.0, device=pred.device, requires_grad=True)
-
-        return F.l1_loss(pred[mask], target[mask])
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -220,27 +109,6 @@ def load_model(encoder_name, max_depth, device):
     return model, None
 
 
-# ═══════════════════════════════════════════════════════════════════════════════
-#  Plotting Function
-# ═══════════════════════════════════════════════════════════════════════════════
-def plot_metrics(train_losses, val_losses, save_path):
-    plt.figure(figsize=(10, 6))
-    epochs = range(1, len(train_losses) + 1)
-    
-    plt.plot(epochs, train_losses, label='Train Loss', color='blue', marker='o', markersize=4)
-    if val_losses and any(v is not None for v in val_losses):
-        val_epochs = [i+1 for i, v in enumerate(val_losses) if v is not None]
-        val_vals = [v for v in val_losses if v is not None]
-        plt.plot(val_epochs, val_vals, label='Val Loss', color='red', marker='s', markersize=5)
-        
-    plt.title('Training and Validation Loss Curve')
-    plt.xlabel('Epochs')
-    plt.ylabel('Loss (SILog + 0.1 * L1)')
-    plt.legend()
-    plt.grid(True, linestyle='--', alpha=0.7)
-    plt.tight_layout()
-    plt.savefig(save_path)
-    plt.close()
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -522,22 +390,6 @@ def validate(model, val_loader, silog_loss, l1_loss, device, args):
     return total_loss / max(num_batches, 1)
 
 
-# ═══════════════════════════════════════════════════════════════════════════════
-#  Checkpoint helpers
-# ═══════════════════════════════════════════════════════════════════════════════
-def _save_checkpoint(model, optimizer, epoch, val_loss, args, path, history_train_loss=None, history_val_loss=None):
-    torch.save({
-        "epoch":                epoch,
-        "model_state_dict":     model.state_dict(),
-        "optimizer_state_dict": optimizer.state_dict(),
-        "best_val_loss":        val_loss,
-        "encoder":              args.encoder,
-        "max_depth":            args.max_depth,
-        "input_size":           INPUT_SIZE,
-        "history_train_loss":   history_train_loss,
-        "history_val_loss":     history_val_loss,
-    }, str(path))
-    print(f"           ╰─ saved → {path.name}")
 
 
 # ═══════════════════════════════════════════════════════════════════════════════

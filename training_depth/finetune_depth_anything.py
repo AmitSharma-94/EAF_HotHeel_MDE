@@ -46,7 +46,7 @@ from torch.utils.data import Dataset, DataLoader
 from torch.optim import AdamW
 from torch.optim.lr_scheduler import CosineAnnealingLR
 
-from depth_utils import (
+from helpers.depth_utils import (
     REPO_MAP,
     NORM_MEAN,
     NORM_STD,
@@ -54,180 +54,11 @@ from depth_utils import (
     SimpleLogger,
     get_device,
 )
+from helpers.dataset import SparseDepthDataset
+from helpers.losses import MaskedSILogLoss, MaskedL1Loss
+from helpers.training import _save_checkpoint
 
 
-# ═══════════════════════════════════════════════════════════════════════════════
-#  Dataset
-# ═══════════════════════════════════════════════════════════════════════════════
-class SparseDepthDataset(Dataset):
-    """
-    Loads RGB images + sparse depth ground-truth .npy files.
-    
-    The .npy file is a float32 (H, W) array where:
-      >0  = annotated pixel with metric depth in metres
-      0   = unlabelled / ignore
-    
-    During training, augmentations are applied consistently to both
-    image and depth label.
-    """
-
-    def __init__(self, manifest_rows, base_dir, manifest_dir,
-                 input_size=INPUT_SIZE,
-                 augment=True, max_depth=10.0, oversample=1):
-        """
-        Args:
-            manifest_rows: list of dicts from manifest.csv
-            base_dir:      directory that image_path paths are relative to
-            manifest_dir:  directory that npy_path paths are relative to
-            input_size:    resize target (square)
-            augment:       whether to apply train-time augmentations
-            max_depth:     clamp depth GT to this value
-            oversample:    repeat dataset N times per epoch (for tiny datasets)
-        """
-        self.rows         = manifest_rows
-        self.base_dir     = Path(base_dir)
-        self.manifest_dir = Path(manifest_dir)
-        self.input_size   = input_size
-        self.augment      = augment
-        self.max_depth    = max_depth
-        self.oversample   = oversample
-
-    def __len__(self):
-        return len(self.rows) * self.oversample
-
-    def __getitem__(self, idx):
-        row = self.rows[idx % len(self.rows)]
-
-        # ── Load image (BGR → RGB, float32 [0,1]) ───────────────────────
-        img_path = self.base_dir / row["image_path"]
-        img_bgr  = cv2.imread(str(img_path))
-        if img_bgr is None:
-            raise FileNotFoundError(f"Cannot read image: {img_path}")
-        img = cv2.cvtColor(img_bgr, cv2.COLOR_BGR2RGB).astype(np.float32) / 255.0
-
-        # ── Load sparse depth label ──────────────────────────────────────
-        npy_path  = self.manifest_dir / row["npy_path"]
-        depth_gt  = np.load(str(npy_path)).astype(np.float32)  # (H, W)
-
-        # ── Resize to input_size × input_size ────────────────────────────
-        img      = cv2.resize(img,      (self.input_size, self.input_size),
-                              interpolation=cv2.INTER_LINEAR)
-        depth_gt = cv2.resize(depth_gt, (self.input_size, self.input_size),
-                              interpolation=cv2.INTER_NEAREST)  # NEAREST to keep exact depth values
-
-        # ── Augmentations ────────────────────────────────────────────────
-        if self.augment:
-            img, depth_gt = self._augment(img, depth_gt)
-
-        # ── Build mask (annotated pixels) ────────────────────────────────
-        mask = (depth_gt > 0).astype(np.float32)
-
-        # ── Clamp depth ──────────────────────────────────────────────────
-        depth_gt = np.clip(depth_gt, 0.0, self.max_depth)
-
-        # ── Normalise image (ImageNet mean/std) ──────────────────────────
-        img = (img - np.array(NORM_MEAN, dtype=np.float32)) / \
-              np.array(NORM_STD, dtype=np.float32)
-
-        # ── Convert to tensors (C, H, W) ────────────────────────────────
-        img_t   = torch.from_numpy(img.transpose(2, 0, 1))         # (3, H, W)
-        depth_t = torch.from_numpy(depth_gt).unsqueeze(0)           # (1, H, W)
-        mask_t  = torch.from_numpy(mask).unsqueeze(0)                # (1, H, W)
-
-        return img_t, depth_t, mask_t
-
-    def _augment(self, img, depth):
-        """Apply train-time augmentations consistently to image + depth."""
-        # Horizontal flip (50%)
-        if random.random() > 0.5:
-            img   = np.fliplr(img).copy()
-            depth = np.fliplr(depth).copy()
-
-        # Colour jitter (image only — depth labels stay unchanged)
-        # Brightness ±15%
-        if random.random() > 0.5:
-            factor = random.uniform(0.85, 1.15)
-            img = np.clip(img * factor, 0.0, 1.0)
-
-        # Contrast ±15%
-        if random.random() > 0.5:
-            factor = random.uniform(0.85, 1.15)
-            mean   = img.mean()
-            img    = np.clip((img - mean) * factor + mean, 0.0, 1.0)
-
-        # Gaussian noise (σ ~ 0.01)
-        if random.random() > 0.5:
-            noise = np.random.normal(0, 0.01, img.shape).astype(np.float32)
-            img   = np.clip(img + noise, 0.0, 1.0)
-
-        # Gamma correction
-        if random.random() > 0.5:
-            gamma = random.uniform(0.8, 1.2)
-            img   = np.clip(np.power(img, gamma), 0.0, 1.0)
-
-        return img, depth
-
-
-# ═══════════════════════════════════════════════════════════════════════════════
-#  Loss Function
-# ═══════════════════════════════════════════════════════════════════════════════
-class MaskedSILogLoss(nn.Module):
-    """
-    Scale-Invariant Logarithmic loss computed only at masked (annotated) pixels.
-    
-    SILog = sqrt( mean(d²) - λ * mean(d)² ) * 10
-    where d = log(pred) - log(gt)
-    
-    This is the standard loss for metric depth estimation used in
-    Depth Anything V2's official training.
-    """
-
-    def __init__(self, variance_focus=0.85, eps=1e-6):
-        super().__init__()
-        self.variance_focus = variance_focus
-        self.eps = eps
-
-    def forward(self, pred, target, mask):
-        """
-        Args:
-            pred:   (B, 1, H, W) predicted depth (positive, in metres)
-            target: (B, 1, H, W) ground-truth depth
-            mask:   (B, 1, H, W) binary mask (1 = annotated pixel)
-        Returns:
-            scalar loss
-        """
-        # Flatten
-        pred   = pred.reshape(-1)
-        target = target.reshape(-1)
-        mask   = mask.reshape(-1).bool()
-
-        if mask.sum() < 2:
-            return torch.tensor(0.0, device=pred.device, requires_grad=True)
-
-        pred_m   = pred[mask].clamp(min=self.eps)
-        target_m = target[mask].clamp(min=self.eps)
-
-        d = torch.log(pred_m) - torch.log(target_m)
-
-        silog = torch.sqrt(
-            (d ** 2).mean() - self.variance_focus * (d.mean() ** 2) + 1e-8
-        ) * 10.0
-
-        return silog
-
-
-class MaskedL1Loss(nn.Module):
-    """Simple L1 loss at masked pixels only — used as auxiliary regulariser."""
-
-    def forward(self, pred, target, mask):
-        pred   = pred.reshape(-1)
-        target = target.reshape(-1)
-        mask   = mask.reshape(-1).bool()
-
-        if mask.sum() == 0:
-            return torch.tensor(0.0, device=pred.device, requires_grad=True)
-
-        return F.l1_loss(pred[mask], target[mask])
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -549,20 +380,6 @@ def validate(model, val_loader, silog_loss, l1_loss, device, args):
     return total_loss / max(num_batches, 1)
 
 
-# ═══════════════════════════════════════════════════════════════════════════════
-#  Checkpoint helpers
-# ═══════════════════════════════════════════════════════════════════════════════
-def _save_checkpoint(model, optimizer, epoch, val_loss, args, path):
-    torch.save({
-        "epoch":                epoch,
-        "model_state_dict":     model.state_dict(),
-        "optimizer_state_dict": optimizer.state_dict(),
-        "best_val_loss":        val_loss,
-        "encoder":              args.encoder,
-        "max_depth":            args.max_depth,
-        "input_size":           INPUT_SIZE,
-    }, str(path))
-    print(f"           ╰─ saved → {path.name}")
 
 
 # ═══════════════════════════════════════════════════════════════════════════════

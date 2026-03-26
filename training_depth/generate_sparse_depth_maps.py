@@ -36,7 +36,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from depth_utils import make_side_by_side
+from helpers.depth_utils import make_side_by_side
 
 
 # ══════════════════════════════════════════════════════════════════════════════

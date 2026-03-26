@@ -44,7 +44,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 from ultralytics import YOLO
 
-from depth_utils import (
+from helpers.depth_utils import (
     collect_images,
     fit_to_screen,
     get_centermost_hot_heel_boxes,
